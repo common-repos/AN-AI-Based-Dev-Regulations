@@ -107,6 +107,14 @@ newest_version() { # <url> <platform>
     sed -n "s#.*refs/tags/$2-v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)\$#\1#p" | sed -n 1p
 }
 
+is_older() { # <version> <than version>
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    split(a, x, "."); split(b, y, ".")
+    for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) exit !(x[i] + 0 < y[i] + 0)
+    exit 1
+  }'
+}
+
 # Refuses a release that could write outside the places it is meant for.
 check_release() { # <release> <platform>
   local rules
@@ -194,6 +202,10 @@ cmd_update() { # [version]
   if [ "$version" = "$installed" ]; then
     echo "Regulations $platform-v$installed: up to date."
     return
+  fi
+  # Going back is possible, but only when someone names the version.
+  if [ -z "${1:-}" ] && [ "$installed" != none ] && is_older "$version" "$installed"; then
+    die "the newest release, $platform-v$version, is older than the installed $installed"
   fi
   edited="$(changed_files)"
   [ -z "$edited" ] || die "the copied files were changed here, so an update would lose that:
