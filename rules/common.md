@@ -1,9 +1,9 @@
-# Shared development rules
+# Shared rules
 
-These rules hold in every project, on every platform. This file is a copy: change it in
-the regulations repository, never here. The project's own rules are in its `AGENTS.md`.
+These hold in every project. This part of the file is a copy: change it in the regulations
+repository, never here. The project's own rules stand outside it.
 
-## 1. Do not improvise
+## S1. Do not improvise
 
 - Do not invent dependencies, architectural patterns, file locations or library choices.
   If something seems to be missing, stop and ask.
@@ -13,7 +13,7 @@ the regulations repository, never here. The project's own rules are in its `AGEN
 - A significant decision needs a decision record (ADR) in `docs/decisions/`, approved by
   the human. Changing a decision means changing its record, not working around it.
 
-## 2. Before a change
+## S2. Before a change
 
 - Show a short plan and wait for approval before a larger change. Decide small,
   reversible things yourself, and say what you decided.
@@ -24,7 +24,7 @@ the regulations repository, never here. The project's own rules are in its `AGEN
 - Before splitting or moving code that has few tests, add tests against the code as it
   is. The refactor must then pass them unchanged.
 
-## 3. Getting it in
+## S3. Getting it in
 
 - One change per pull request, from a short-lived branch.
 - Write conventional commits: `<type>(<scope>): <subject>`, where the type is one of
@@ -35,33 +35,34 @@ the regulations repository, never here. The project's own rules are in its `AGEN
   merges, whatever the checks say.
 - Record the AI's help in the commit or the pull request.
 
-## 4. What needs the human's go-ahead first
+## S4. What needs the human's go-ahead first
 
 Merging, releasing, deploying, changing or deleting data, sending anything outside the
 team, or touching money, contracts or access.
 
-## 5. Secrets and private data
+## S5. Secrets and private data
 
 - Never put secrets or identifiable customer data into prompts, code, tests or logs.
 - Never ask anyone to paste a token or password into a chat. Say where to store it.
 
-## 6. What you report
+## S6. What you report
 
 - Say plainly what you did not run or could not verify. A green check proves only that
   the check passed.
 - Take facts about tools, packages, stores and services from their official
   documentation.
 
-## 7. Updating packages
+## S7. Updating packages
 
-Once a month, and at once for a security notice. The agent updates what it can without
-changing a feature or a public API, after the human confirms the list. An update that
-would break something is never worked around: report its impact and the possible
-solutions, and the human decides. Read `.ai/regulations/package-updates.md` before
-updating any package.
+Once a month, and at once for a security notice, with the human's approval of the list.
+An update that would break something is reported, never worked around. Read
+`.ai/regulations/package-updates.md` before updating any package.
 
-## 8. Rule files for AI tools
+## S8. Rule files
 
-- Each AI tool gets a thin file that loads or points to the rules. It holds no rules of
-  its own, so a rule has one home.
-- If the tool can import files, import them. A link alone is not loaded.
+- `AGENTS.md` is the one rule file, for every AI tool. A file that a single tool needs only
+  points to it and holds no rules.
+- Keep it short: every tool loads it in every session. Longer guidance goes into a
+  document that `AGENTS.md` names, with the moment to read it.
+- When a rule is wrong, missing or in the way, say so in your report and propose the
+  change. Do not work around it.

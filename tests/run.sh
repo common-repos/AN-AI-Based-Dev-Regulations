@@ -46,17 +46,18 @@ commit_project() {
 
 # --- A source with one release of the platform "demo" ---
 mkdir -p "$SOURCE"
-cp -R "$ROOT/files" "$ROOT/scripts" "$ROOT/templates" "$SOURCE/"
-rm -f "$SOURCE"/files/.ai/regulations/{demo,flutter,python}.md
+cp -R "$ROOT/files" "$ROOT/rules" "$ROOT/scripts" "$ROOT/templates" "$SOURCE/"
 git -C "$SOURCE" init --quiet
-echo "demo rules" >"$SOURCE/files/.ai/regulations/demo.md"
+echo "demo rules" >"$SOURCE/rules/demo.md"
 echo "old" >"$SOURCE/files/scripts/ci/old.sh"
 release 1.0.0
 git -C "$SOURCE" tag other-v9.0.0
 
 # --- Install ---
 git init --quiet "$PROJECT"
-echo "# rules" >"$PROJECT/CLAUDE.md"
+printf '# CLAUDE.md\n\nSee AGENTS.md.\n' >"$PROJECT/CLAUDE.md"
+printf '# My project\n\nIntro.\n\n## Own rules\n\n- Mine & yours \\n.\n' >"$PROJECT/AGENTS.md"
+cp "$PROJECT/AGENTS.md" "$TMP/own"
 mkdir -p "$PROJECT/scripts/ci"
 echo "mine" >"$PROJECT/scripts/ci/old.sh"
 refused "install over uncommitted work" "commit or remove" "$SOURCE/scripts/install.sh" demo "$PROJECT"
@@ -67,16 +68,35 @@ ok "install" "$SOURCE/scripts/install.sh" demo "$PROJECT"
 ok "the platform's newest release, not another platform's" grep -qx "version=1.0.0" "$PROJECT/.ai/regulations/lock"
 ok "the workflow is there" test -f "$PROJECT/.github/workflows/regulations.yml"
 ok "scripts stay executable" test -x "$PROJECT/scripts/ci/check_claude_review.sh"
-refused "rules that CLAUDE.md does not load" "not loaded" "$SYNC" check
-printf '@.ai/regulations/common.md\n@.ai/regulations/demo.md\n' >>"$PROJECT/CLAUDE.md"
+ok "both rule files are in AGENTS.md" grep -qx "demo rules" "$PROJECT/AGENTS.md"
+ok "the title stays first" test "$(head -n 1 "$PROJECT/AGENTS.md")" = "# My project"
+own_text() { awk '/^<!-- shared rules: start/ { skip = 1 } !skip; /^<!-- shared rules: end/ { skip = 0 }' "$PROJECT/AGENTS.md" | grep -v '^$'; }
+ok "the project's own text is untouched" test "$(own_text)" = "$(grep -v '^$' "$TMP/own")"
+ok "Gemini CLI is told to read AGENTS.md" grep -q AGENTS.md "$PROJECT/.gemini/settings.json"
+refused "a CLAUDE.md that does not load AGENTS.md" "CLAUDE.md needs the line @AGENTS.md" "$SYNC" check
+echo '@AGENTS.md' >>"$PROJECT/CLAUDE.md"
 ok "check after install" "$SYNC" check
 refused "install twice" "Already installed" "$SOURCE/scripts/install.sh" demo "$PROJECT"
 commit_project "install"
 
 # --- Tamper ---
-echo "extra" >>"$PROJECT/.ai/regulations/common.md"
-refused "an edited copy" "edited:  .ai/regulations/common.md" "$SYNC" check
+echo "extra" >>"$PROJECT/.ai/regulations/package-updates.md"
+refused "an edited copy" "edited:  .ai/regulations/package-updates.md" "$SYNC" check
 refused "an update over an edited copy" "would lose that" "$SYNC" update 1.0.1
+git -C "$PROJECT" checkout --quiet .
+sed 's/demo rules/my rules/' "$PROJECT/AGENTS.md" >"$TMP/edited" && cp "$TMP/edited" "$PROJECT/AGENTS.md"
+refused "an edited shared rule" "edited:  the shared rules" "$SYNC" check
+refused "an update over an edited shared rule" "would lose that" "$SYNC" update 1.0.1
+cp "$TMP/own" "$PROJECT/AGENTS.md"
+refused "removed shared rules" "missing: the shared rules" "$SYNC" check
+git -C "$PROJECT" checkout --quiet .
+echo "- A new rule of my own." >>"$PROJECT/AGENTS.md"
+ok "the project may change its own rules" "$SYNC" check
+head -c 24000 /dev/zero | tr '\0' 'x' >>"$PROJECT/AGENTS.md"
+refused "an AGENTS.md that a tool would cut off" "too long" "$SYNC" check
+git -C "$PROJECT" checkout --quiet .
+rm "$PROJECT/.gemini/settings.json"
+refused "Gemini CLI without its setting" ".gemini/settings.json needs" "$SYNC" check
 git -C "$PROJECT" checkout --quiet .
 rm "$PROJECT/scripts/ci/check_claude_review.sh"
 refused "a missing copy" "missing: scripts/ci/check_claude_review.sh" "$SYNC" check
@@ -90,18 +110,27 @@ ok "nothing to update" "$SYNC" update
 ok "no change without a new release" test -z "$(git -C "$PROJECT" status --porcelain)"
 rm "$SOURCE/files/scripts/ci/old.sh"
 echo "new" >"$SOURCE/files/scripts/ci/new.sh"
+echo "newer demo rules" >"$SOURCE/rules/demo.md"
 echo "# a newer script" >>"$SOURCE/files/.ai/regulations/regulations.sh"
 release 1.9.0
 release 1.10.0
 export REGULATIONS_NOTES="$TMP/notes"
 ok "update, replacing the running script" "$SYNC" update
 ok "1.10 is newer than 1.9" grep -qx "version=1.10.0" "$PROJECT/.ai/regulations/lock"
+ok "the rules are replaced" grep -qx "newer demo rules" "$PROJECT/AGENTS.md"
+ok "the old rules are gone" test -z "$(grep -x "demo rules" "$PROJECT/AGENTS.md")"
+ok "the project's own text survives an update" test "$(own_text)" = "$(grep -v '^$' "$TMP/own")"
 ok "a new file arrives" test -f "$PROJECT/scripts/ci/new.sh"
 ok "a withdrawn file goes" test ! -e "$PROJECT/scripts/ci/old.sh"
 ok "check after update" "$SYNC" check
 ok "notes cover the skipped release" grep -q "notes of 1.9.0" "$TMP/notes"
 ok "notes leave out the installed release" test -z "$(grep "notes of 1.0.0" "$TMP/notes")"
 commit_project "update"
+
+# --- An empty project ---
+git init --quiet "$TMP/empty"
+ok "install without any rule file" "$SOURCE/scripts/install.sh" demo "$TMP/empty"
+ok "every tool finds the rules at once" "$TMP/empty/.ai/regulations/regulations.sh" check
 
 # --- A release that reaches too far ---
 mkdir -p "$SOURCE/files/.github/workflows"
@@ -117,11 +146,16 @@ rm "$SOURCE/files/link"
 # --- Version rule for platform branches ---
 ok "notes of one version" "$SOURCE/scripts/release-notes.sh" 1.9.0
 refused "a version without notes" "no notes" "$SOURCE/scripts/release-notes.sh" 7.0.0
-echo "changed" >>"$SOURCE/files/.ai/regulations/demo.md"
+echo "changed" >>"$SOURCE/rules/demo.md"
 git -C "$SOURCE" commit --quiet --all --message "change"
 refused "changed files without a new version" "must go above" "$SOURCE/scripts/check-release.sh" demo HEAD~1
 release 1.13.0
 git -C "$SOURCE" tag --delete demo-v1.13.0 >/dev/null
 ok "changed files with a new version" "$SOURCE/scripts/check-release.sh" demo HEAD~2
+
+# --- The real rules stay short: every tool loads them in every session ---
+for rules in "$ROOT"/rules/*.md; do
+  ok "$(basename "$rules") is at most 5000 bytes" test "$(wc -c <"$rules")" -le 5000
+done
 
 echo "$passed checks passed."

@@ -14,9 +14,12 @@ scripts/install.sh flutter ../my-project
 
 **3. Finish by hand:**
 
-- Add the two `@.ai/regulations/…` lines that the script prints to `CLAUDE.md`.
-- Remove the rules from the project's `AGENTS.md` that the copied files now hold, so each
-  rule has one home. The project's own rules stay there.
+- The script put the shared rules into `AGENTS.md`, between two marker lines. Outside them,
+  remove every rule that the block now holds, so each rule has one home.
+- Move what only `CLAUDE.md`, `GEMINI.md` or another tool's file said into `AGENTS.md`.
+  `CLAUDE.md` keeps the line `@AGENTS.md`.
+- `AGENTS.md` may hold 24,000 bytes at most. Move longer guidance into a document and name
+  it there, with the moment to read it.
 - If the project was made from a template that also holds these files, tell the template
   tool to skip them. They must come from one place only.
 - Run `.ai/regulations/regulations.sh check`, commit, and open a pull request.
@@ -41,7 +44,8 @@ Closing the pull request declines that release. The next release asks again.
 
 | Message | What to do |
 | --- | --- |
-| `edited` or `missing` | Undo it with `git checkout -- <file>`. To change the rule itself, change it here. |
+| `edited` or `missing` | Undo it with `git checkout -- <file>`. For the shared rules, undo it between the markers in `AGENTS.md`. To change the rule itself, change it here. |
 | `unknown` | Move the file out of `.ai/regulations/`. Project rules belong in `AGENTS.md`. |
-| `not loaded` | Add the line it names to `CLAUDE.md`. |
+| `too long` | Move a part of the project's own text into a document. |
+| `not loaded` | Do what the message says, so that the tool finds the rules. |
 | Could not open the pull request | Allow it (step 1 above). |
