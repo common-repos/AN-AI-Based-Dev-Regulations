@@ -1,9 +1,8 @@
 # Flutter rules
 
-These rules hold in every Flutter project, next to `common.md`. This file is a copy:
-change it in the regulations repository, never here.
+These hold in every Flutter project.
 
-## 1. Architecture
+## F1. Architecture
 
 - **Three-layer Clean Architecture:** Presentation, Domain and Data, each with one
   responsibility. Dependencies point inward: `Presentation → Domain ← Data`.
@@ -22,19 +21,18 @@ change it in the regulations repository, never here.
   that says why it exists.
 - **No business logic in Presentation.** BLoC states cover every case, errors included.
 
-## 2. Decided technology
+## F2. Decided technology
 
 Replacing one of these needs an approved ADR.
 
 | Area | Decision |
 | --- | --- |
-| Shared base | `flutter_boilerplate`, a Git dependency pinned to a release tag |
 | Errors | Dart 3 sealed `Result<S, F extends Failure>` |
 | State | `flutter_bloc` |
 | Routing | `go_router` with typed routes |
 | Network | `dio`, with `retrofit` and an interceptor pipeline |
 | Models | `freezed` and `json_serializable` |
-| Dependency injection | `get_it`, registered by hand; no generated `injectable` config |
+| Dependency injection | `get_it`, registered by hand in one place; no generated config |
 | Local data | Drift (SQLite) |
 | Secure and key-value storage | `flutter_secure_storage`, `shared_preferences` |
 | Theme | `flex_color_scheme` and Material 3; tokens as `ThemeExtension`s |
@@ -44,17 +42,10 @@ Replacing one of these needs an approved ADR.
 **Never add:** `dartz`, `fpdart`, `hive`, `hive_flutter`, `mockito`,
 `flutter_form_builder`, `firebase_crashlytics`, `custom_lint`.
 
-## 3. Apps built on the boilerplate
+## F3. Code
 
-- Extend its base classes; never rebuild them: `BaseEntity`, `BaseRepository`,
-  `BaseUseCase`, `BaseModel`, `BaseRepositoryImpl`, `BaseBloc`, `BaseEvent`, `BaseState`,
-  `BaseScreen`, `BaseWidget`.
-- Look in its widget library and its interfaces (storage, network, login, notifications)
-  before writing your own.
-- Every `sl.register*` call of an app lives in `lib/di/app_injection.dart`.
-
-## 4. Code
-
+- Look for an existing base class, widget or interface before writing your own, first in the
+  project and then in the packages it uses.
 - A function body has at most 50 lines, braces included. `function_length_test.dart`
   enforces it, with no exceptions: split the function.
 - No repeated code; descriptive names; `const` constructors where possible.
@@ -71,7 +62,7 @@ Replacing one of these needs an approved ADR.
 `<name>_event.dart`, `<name>_state.dart`, `<name>_usecase.dart`. Generated files end in
 `.g.dart`, `.freezed.dart` or `.config.dart`; never edit them by hand.
 
-## 5. Tests and checks
+## F4. Tests and checks
 
 - Test coverage is at least 70%, generated files excluded.
 - Aim for 40% unit, 30% widget, 20% integration and 10% end-to-end tests.
@@ -79,8 +70,8 @@ Replacing one of these needs an approved ADR.
 - Before a pull request: `dart format` and `flutter analyze` are clean, the tests pass
   (`test/architecture/` included), and coverage holds.
 
-## 6. Updating packages
+## F5. Updating packages
 
-`package-updates.md` applies, with `flutter pub outdated`. A package is also blocked when
+S7 applies, with `flutter pub outdated`. A package is also blocked when
 it needs a newer Flutter, Android or iOS version, a `dependency_overrides` entry, or a
 change to a Drift schema.
