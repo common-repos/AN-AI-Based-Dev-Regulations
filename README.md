@@ -2,8 +2,11 @@
 
 The rules that AI agents and people follow in every software project, kept in one place.
 Each project holds an exact copy of one release and gets a pull request when a newer one
-appears. Any major AI tool finds the rules without setup. This repository is public, so nothing private belongs in it: no client names, no
-project details, no secrets.
+appears. Any major AI tool finds the rules without setup. This repository is public, so
+nothing private belongs in it: no client names, no project details, no secrets.
+
+**Want to change something, or got a pull request or a red check? Start with the
+[guide](docs/GUIDE.md).**
 
 ## Branches
 
