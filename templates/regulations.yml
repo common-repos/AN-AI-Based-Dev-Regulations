@@ -1,0 +1,119 @@
+# Shared development rules: checks this project's copy, and asks to update it.
+#
+#   check   on each pull request: the copied files are complete and unedited.
+#   update  once a day: if the regulations repository has a newer release for this
+#           platform, opens one pull request with the new files and what changed.
+#
+# `update` needs the REGULATIONS_DEPLOY_KEY secret. scripts/connect-project.sh in the
+# regulations repository creates it. GitHub holds CI on a pull request opened here until
+# someone presses "Approve workflows to run".
+name: Regulations
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regulations-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    # The folder that holds .ai/regulations.
+    working-directory: .
+
+jobs:
+  check:
+    name: regulations
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: .ai/regulations/regulations.sh check
+
+  update:
+    name: update
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: regulations/update
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Prepare read access to the regulations repository
+        env:
+          DEPLOY_KEY: ${{ secrets.REGULATIONS_DEPLOY_KEY }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ]; then
+            echo "::error::No REGULATIONS_DEPLOY_KEY secret, so new rules go unnoticed. Run scripts/connect-project.sh from the regulations repository."
+            exit 1
+          fi
+          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key")
+          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/known_hosts"
+          {
+            echo "GIT_SSH_COMMAND=ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+            echo "REGULATIONS_URL=git@github.com:$(sed -n 's/^repo=//p' .ai/regulations/lock).git"
+            echo "REGULATIONS_NOTES=$RUNNER_TEMP/notes.md"
+          } >> "$GITHUB_ENV"
+      - name: Update the copy and open a pull request
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Continue on an open update, so commits someone added to it stay.
+          number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            git checkout "$BRANCH"
+          else
+            git checkout -B "$BRANCH"
+          fi
+
+          .ai/regulations/regulations.sh update
+          if [ -z "$(git status --porcelain)" ]; then
+            exit 0
+          fi
+
+          release="$(sed -n 's/^platform=//p' .ai/regulations/lock)-v$(sed -n 's/^version=//p' .ai/regulations/lock)"
+          title="chore: update the shared rules to $release"
+          {
+            echo "The regulations repository released \`$release\`. This brings its files here."
+            echo
+            echo "- Press **Approve workflows to run** to start CI."
+            echo "- For a new major version, code here may have to change first."
+            echo
+            cat "$REGULATIONS_NOTES"
+          } > "$RUNNER_TEMP/body.md"
+
+          # Someone closed this same update without merging it: do not ask again.
+          if [ -z "$number" ] && gh pr list --head "$BRANCH" --state closed --limit 100 --json title,mergedAt |
+            jq -e --arg title "$title" 'any(.[]; .title == $title and .mergedAt == null)' > /dev/null; then
+            echo "::notice::$release was declined in an earlier pull request."
+            exit 0
+          fi
+
+          .ai/regulations/regulations.sh files | xargs git add --
+          git commit --all --quiet --message "$title"
+          if [ -n "$number" ]; then
+            git push origin "$BRANCH"
+            gh pr edit "$number" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            # Without an open pull request, this branch is only a leftover.
+            git push --force origin "$BRANCH"
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md" ||
+              { echo "::error::Could not open the pull request. Allow it under Settings > Actions > General > Workflow permissions, in the organization first."; exit 1; }
+          fi
