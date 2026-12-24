@@ -1,4 +1,2 @@
-# CLAUDE.md
-
 @AGENTS.md
-@files/.ai/regulations/common.md
+@rules/common.md
