@@ -15,7 +15,7 @@ dir="$project/.ai/regulations"
 [ ! -e "$dir/lock" ] || { echo "Already installed. Use .ai/regulations/regulations.sh update." >&2; exit 1; }
 
 mkdir -p "$dir" "$project/.github/workflows"
-trap '[ -s "$dir/common.md" ] || rm -rf "$dir"' EXIT
+trap 'grep -q "^rules=" "$dir/lock" || rm -rf "$dir"' EXIT
 cp -p "$here/files/.ai/regulations/regulations.sh" "$dir/"
 cat >"$dir/lock" <<LOCK
 repo=${REGULATIONS_REPO:-common-repos/AN-AI-Based-Dev-Regulations}
@@ -27,12 +27,16 @@ LOCK
 workflow="$project/.github/workflows/regulations.yml"
 [ -e "$workflow" ] || cp "$here/templates/regulations.yml" "$workflow"
 
+# The two tools that do not read AGENTS.md everywhere by themselves.
+[ -e "$project/CLAUDE.md" ] || echo "@AGENTS.md" >"$project/CLAUDE.md"
+if [ ! -e "$project/.gemini/settings.json" ]; then
+  mkdir -p "$project/.gemini"
+  cp "$here/templates/gemini-settings.json" "$project/.gemini/settings.json"
+fi
+
 cat <<NEXT
 
 Next, in the project:
-1. Add these lines to CLAUDE.md:
-     @.ai/regulations/common.md
-     @.ai/regulations/$platform.md
-2. Remove the rules from AGENTS.md that these files now hold.
-3. Run .ai/regulations/regulations.sh check
+1. Remove from AGENTS.md, outside the marked block, the rules that the block now holds.
+2. Run .ai/regulations/regulations.sh check, and do what it says.
 NEXT
