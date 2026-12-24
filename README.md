@@ -27,7 +27,7 @@ The rules live in `AGENTS.md`, because nearly every tool reads that file by itse
 | Gemini CLI | [`.gemini/settings.json`](https://geminicli.com/docs/cli/gemini-md/) names `AGENTS.md` |
 | Grok Build | [`AGENTS.md`](https://docs.grok.com/build/features/project-rules), once you trust the folder |
 | DeepSeek | It has no documented coding tool of its own. Its [guide](https://api-docs.deepseek.com/guides/coding_agents) runs it in Claude Code or OpenCode, which read the same files. |
-| OpenCode, Cursor, GitHub Copilot | [`AGENTS.md`](https://opencode.ai/docs/rules) |
+| OpenCode, GitHub Copilot | `AGENTS.md` ([OpenCode](https://opencode.ai/docs/rules), [Copilot](https://github.blog/changelog/2025-08-28-copilot-coding-agent-now-supports-agents-md-custom-instructions)) |
 
 - **The checks are the same for every tool.** They run as tests and in CI. Only the check
   after each edit (`.claude/hooks/`) works in Claude Code alone.
