@@ -153,6 +153,15 @@ release 1.13.0
 git -C "$SOURCE" tag --delete demo-v1.13.0 >/dev/null
 ok "changed files with a new version" "$SOURCE/scripts/check-release.sh" demo HEAD~2
 
+# --- Which push becomes a release ---
+git init --quiet --bare "$TMP/origin"
+git -C "$SOURCE" remote add origin "$TMP/origin"
+ok "a new version is released" test "$("$SOURCE/scripts/release-tag.sh" demo 2>/dev/null)" = demo-v1.13.0
+ok "a work branch is not released" test -z "$("$SOURCE/scripts/release-tag.sh" feat/demo 2>/dev/null)"
+git -C "$SOURCE" tag demo-v1.13.0
+git -C "$SOURCE" push --quiet origin demo-v1.13.0
+ok "a version is released once" test -z "$("$SOURCE/scripts/release-tag.sh" demo 2>/dev/null)"
+
 # --- The real rules stay short: every tool loads them in every session ---
 for rules in "$ROOT"/rules/*.md; do
   ok "$(basename "$rules") is at most 5000 bytes" test "$(wc -c <"$rules")" -le 5000
