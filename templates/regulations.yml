@@ -4,9 +4,9 @@
 #   update  once a day: if the regulations repository has a newer release for this
 #           platform, opens one pull request with the new files and what changed.
 #
-# `update` needs the REGULATIONS_DEPLOY_KEY secret. scripts/connect-project.sh in the
-# regulations repository creates it. GitHub holds CI on a pull request opened here until
-# someone presses "Approve workflows to run".
+# The project must allow GitHub Actions to create pull requests (docs/SETUP.md in the
+# regulations repository). GitHub holds CI on a pull request opened here until someone
+# presses "Approve workflows to run".
 name: Regulations
 
 on:
@@ -55,22 +55,9 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Prepare read access to the regulations repository
-        env:
-          DEPLOY_KEY: ${{ secrets.REGULATIONS_DEPLOY_KEY }}
-        run: |
-          if [ -z "$DEPLOY_KEY" ]; then
-            echo "::error::No REGULATIONS_DEPLOY_KEY secret, so new rules go unnoticed. Run scripts/connect-project.sh from the regulations repository."
-            exit 1
-          fi
-          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/deploy_key")
-          gh api meta --jq '.ssh_keys[] | "github.com " + .' > "$RUNNER_TEMP/known_hosts"
-          {
-            echo "GIT_SSH_COMMAND=ssh -i $RUNNER_TEMP/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
-            echo "REGULATIONS_URL=git@github.com:$(sed -n 's/^repo=//p' .ai/regulations/lock).git"
-            echo "REGULATIONS_NOTES=$RUNNER_TEMP/notes.md"
-          } >> "$GITHUB_ENV"
       - name: Update the copy and open a pull request
+        env:
+          REGULATIONS_NOTES: ${{ runner.temp }}/notes.md
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
