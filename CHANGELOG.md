@@ -1,5 +1,12 @@
 # Changelog: Flutter
 
+## 2.0.1
+
+No rule changes, and a project has nothing to do.
+
+- `regulations.sh update` no longer goes back to an older release by itself. It stops and
+  says so. `regulations.sh update <version>` still installs any version you name.
+
 ## 2.0.0
 
 The rules work the same in every major AI tool, and take up less of each session.
