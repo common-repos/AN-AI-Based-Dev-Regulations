@@ -1,0 +1,40 @@
+# A merge into a platform branch that raises VERSION becomes the release
+# `<branch>-v<version>`. Each project's daily check looks for these tags.
+name: Release
+
+on:
+  push:
+    branches-ignore: [main, "claude/**", "dependabot/**"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PLATFORM: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create the release if this version is new
+        run: |
+          # Work branches have no rule file of their own name.
+          if [ ! -f VERSION ] || [ ! -f "files/.ai/regulations/$PLATFORM.md" ]; then
+            echo "$PLATFORM is not a platform branch."
+            exit 0
+          fi
+          version="$(cat VERSION)"
+          tag="$PLATFORM-v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag exists already."
+            exit 0
+          fi
+          scripts/release-notes.sh "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$PLATFORM $version" --notes-file "$RUNNER_TEMP/notes.md"

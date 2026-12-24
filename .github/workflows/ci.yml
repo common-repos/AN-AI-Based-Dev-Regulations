@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all commits for gitleaks, all tags for check-release.sh
+      - name: ShellCheck
+        run: git ls-files '*.sh' | xargs shellcheck
+      - name: Install, update and tamper tests
+        run: tests/run.sh
+      - name: A platform change comes with a new version
+        if: github.event_name == 'pull_request' && github.base_ref != 'main'
+        env:
+          PLATFORM: ${{ github.base_ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: scripts/check-release.sh "$PLATFORM" "$BASE"
+      - name: Secret scan (gitleaks, git history)
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" |
+            tar -xz -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose .
