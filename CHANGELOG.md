@@ -1,5 +1,26 @@
 # Changelog: Python
 
+## 2.0.0
+
+The rules work the same in every major AI tool, and take up less of each session.
+
+- **The rules moved into `AGENTS.md`**, as one marked block. ChatGPT Codex, Antigravity,
+  Grok Build, OpenCode and Copilot read that file by themselves. `.ai/regulations/common.md`
+  and `.ai/regulations/python.md` are gone.
+- **`CLAUDE.md` only needs the line `@AGENTS.md`**, and Gemini CLI a small setting. The
+  installer adds both when they are missing.
+- **New numbers:** S1 to S8 for the shared rules, P1 and up for Python, so they do not clash
+  with a project's own sections.
+- **Removed from the shared rules:** everything about one project: the template it was made
+  from and a file name. A project that uses the template says so in its own `AGENTS.md`.
+- **New in S8:** `AGENTS.md` is the one rule file and stays short; a wrong or missing rule is
+  reported, not worked around. S7 is shorter; the steps in `package-updates.md` are the same.
+- **`regulations.sh check`** also fails when `AGENTS.md` is over 24,000 bytes, where a tool
+  would cut it off.
+
+**From 1.0.0** the update can't run by itself: remove `.ai/regulations/`, then install again
+(`docs/SETUP.md` in the regulations repository).
+
 ## 1.0.0
 
 The first release. It holds the rules already in force in the Python projects, and adds

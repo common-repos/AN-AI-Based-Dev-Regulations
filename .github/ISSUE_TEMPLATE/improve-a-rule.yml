@@ -1,0 +1,31 @@
+name: Improve a rule
+description: A rule is wrong, missing, ignored or in the way.
+labels: [rule]
+body:
+  - type: markdown
+    attributes:
+      value: "This repository is public. Leave out project names, client data and code."
+  - type: input
+    id: rule
+    attributes:
+      label: Which rule
+      description: Its number, such as S2 or F1. Write "missing" if there is none.
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Which AI tool
+      description: Such as Claude Code, Codex, Gemini or Grok, if it matters.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The mistake or the lost time, and how often.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change
+      description: Remove it, add a check, reword it, move it, or add a rule.
