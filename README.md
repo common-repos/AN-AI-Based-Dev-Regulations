@@ -2,7 +2,8 @@
 
 The rules that AI agents and people follow in every software project, kept in one place.
 Each project holds an exact copy of one release and gets a pull request when a newer one
-appears.
+appears. This repository is public, so nothing private belongs in it: no client names, no
+project details, no secrets.
 
 ## Branches
 
@@ -20,7 +21,6 @@ new branch from `main`.
 | --- | --- |
 | `files/` | What a project receives, at the same paths. Nothing else is copied. |
 | `scripts/install.sh` | Puts the rules into a project for the first time |
-| `scripts/connect-project.sh` | Gives a project read-only access to this private repository |
 | `templates/regulations.yml` | The workflow that checks a project's copy and looks for updates |
 | `VERSION`, `CHANGELOG.md` | On platform branches only: the current version and what changed |
 

@@ -42,6 +42,6 @@ Never change a shared file on a platform branch: the next merge from `main` woul
 
 - **Workflow files.** A project's own token can't update them, so the update would fail.
   Projects keep small workflow files that call the copied scripts.
-- **Client names, private project details or secrets.** The same text reaches every
-  project.
+- **Client names, private project details or secrets.** This repository is public,
+  pull requests included.
 - **Anything a project has to edit.** Its check would fail. Settings stay in the project.

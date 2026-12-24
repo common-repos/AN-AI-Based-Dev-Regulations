@@ -1,25 +1,10 @@
 # Using the rules in a project
 
-## Before the first project
-
-An organization owner allows deploy keys where this repository lives: organization
-Settings > Member privileges > Deploy keys > Enabled. GitHub turns them off by default in
-new organizations.
-
 ## Add a project
 
-**1. Connect it**, once, on your own computer. You need the
-[GitHub CLI](https://cli.github.com) (`gh auth login`) and admin access to both
-repositories.
-
-```
-scripts/connect-project.sh <owner/project>
-```
-
-This creates a key that can only read this repository, and stores it in the project as the
-secret `REGULATIONS_DEPLOY_KEY`. You never see the key. It also lets GitHub Actions open
-pull requests in the project. If the organization forbids that, the script says where to
-allow it.
+**1. Allow the update pull requests.** In the project, open Settings > Actions > General
+and turn on "Allow GitHub Actions to create and approve pull requests". If it is greyed
+out, turn it on in the organization's settings first, in the same place.
 
 **2. Install the rules** on a new branch of the project, from a clone of this repository:
 
@@ -59,13 +44,4 @@ Closing the pull request declines that release. The next release asks again.
 | `edited` or `missing` | Undo it with `git checkout -- <file>`. To change the rule itself, change it here. |
 | `unknown` | Move the file out of `.ai/regulations/`. Project rules belong in `AGENTS.md`. |
 | `not loaded` | Add the line it names to `CLAUDE.md`. |
-| No `REGULATIONS_DEPLOY_KEY` secret | Connect the project (step 1 above). |
-
-## Replace a key, or disconnect a project
-
-Running `scripts/connect-project.sh <owner/project>` again replaces the key. Keys do not
-expire, so disconnect a project that no longer needs access:
-
-```
-scripts/connect-project.sh --remove <owner/project>
-```
+| Could not open the pull request | Allow it (step 1 above). |
