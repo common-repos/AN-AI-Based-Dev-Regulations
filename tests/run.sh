@@ -127,6 +127,14 @@ ok "notes cover the skipped release" grep -q "notes of 1.9.0" "$TMP/notes"
 ok "notes leave out the installed release" test -z "$(grep "notes of 1.0.0" "$TMP/notes")"
 commit_project "update"
 
+git -C "$SOURCE" tag --delete demo-v1.10.0 >/dev/null
+refused "no way back by itself" "is older than the installed 1.10.0" "$SYNC" update
+ok "nothing changed" test -z "$(git -C "$PROJECT" status --porcelain)"
+ok "back to a named version" "$SYNC" update 1.9.0
+ok "the named version is there" grep -qx "version=1.9.0" "$PROJECT/.ai/regulations/lock"
+git -C "$PROJECT" checkout --quiet .
+git -C "$SOURCE" tag demo-v1.10.0 HEAD
+
 # --- An empty project ---
 git init --quiet "$TMP/empty"
 ok "install without any rule file" "$SOURCE/scripts/install.sh" demo "$TMP/empty"
