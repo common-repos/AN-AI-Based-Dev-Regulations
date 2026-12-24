@@ -9,7 +9,7 @@ The checkout is the pull request merged into main.
    compare it with what was removed.
 3. Look for real problems: bugs, changed behaviour the description does not mention, lost
    error handling, data loss, secrets or customer data, tests that cannot fail, and
-   breaks of `AGENTS.md`, `.ai/constraints.yaml` or `.ai/regulations/`. Leave out style
+   breaks of `AGENTS.md` or `.ai/constraints.yaml`. Leave out style
    and anything the project's formatter, linter or type checker reports.
 4. Check each finding against the code before you report it. Post it as an inline comment
    on its line: what goes wrong, when, and a fix.
