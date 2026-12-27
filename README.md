@@ -13,7 +13,7 @@ nothing private belongs in it: no client names, no project details, no secrets.
 | Branch | Holds |
 | --- | --- |
 | `main` | The rules every platform shares, and the tools in this repository |
-| `flutter`, `python` | Everything in `main`, plus that platform's rules and checks |
+| `flutter`, `python`, `firebase` | Everything in `main`, plus that platform's rules and checks |
 
 Projects take their files from a platform branch, never from `main`. A new platform is a
 new branch from `main`.
