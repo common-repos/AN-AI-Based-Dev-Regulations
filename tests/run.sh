@@ -49,6 +49,8 @@ mkdir -p "$SOURCE"
 cp -R "$ROOT/files" "$ROOT/rules" "$ROOT/scripts" "$ROOT/templates" "$SOURCE/"
 git -C "$SOURCE" init --quiet
 echo "demo rules" >"$SOURCE/rules/demo.md"
+printf '# demo structure\nif lib/main.dart: lib/features/\nunless lib/main.dart: lib/src/ # a package\n' \
+  >"$SOURCE/files/.ai/regulations/structure/demo.txt"
 echo "old" >"$SOURCE/files/scripts/ci/old.sh"
 release 1.0.0
 git -C "$SOURCE" tag other-v9.0.0
@@ -58,8 +60,11 @@ git init --quiet "$PROJECT"
 printf '# CLAUDE.md\n\nSee AGENTS.md.\n' >"$PROJECT/CLAUDE.md"
 printf '# My project\n\nIntro.\n\n## Own rules\n\n- Mine & yours \\n.\n' >"$PROJECT/AGENTS.md"
 cp "$PROJECT/AGENTS.md" "$TMP/own"
-mkdir -p "$PROJECT/scripts/ci"
+mkdir -p "$PROJECT/scripts/ci" "$PROJECT/docs/decisions" "$PROJECT/docs/upcoming-features" "$PROJECT/lib/src"
 echo "mine" >"$PROJECT/scripts/ci/old.sh"
+echo "# My project" >"$PROJECT/README.md"
+echo "/build/" >"$PROJECT/.gitignore"
+touch "$PROJECT/docs/decisions/.keep" "$PROJECT/docs/upcoming-features/.keep" "$PROJECT/lib/src/.keep"
 refused "install over uncommitted work" "commit or remove" "$SOURCE/scripts/install.sh" demo "$PROJECT"
 ok "a refused install leaves nothing behind" test ! -e "$PROJECT/.ai/regulations"
 commit_project "start"
@@ -105,6 +110,34 @@ echo "stray" >"$PROJECT/.ai/regulations/mine.md"
 refused "a stray file among the rules" "unknown: .ai/regulations/mine.md" "$SYNC" check
 rm "$PROJECT/.ai/regulations/mine.md"
 
+# --- Structure (S9 and the platform's list) ---
+mv "$PROJECT/docs/decisions" "$TMP/decisions"
+refused "a missing folder that S9 asks for" "missing: docs/decisions/" "$SYNC" check
+mv "$TMP/decisions" "$PROJECT/docs/decisions"
+rm "$PROJECT/README.md"
+refused "a missing file that S9 asks for" "missing: README.md" "$SYNC" check
+git -C "$PROJECT" checkout --quiet .
+echo "void main() {}" >"$PROJECT/lib/main.dart"
+refused "an app without the folder its platform asks for" "missing: lib/features/" "$SYNC" check
+mkdir -p "$PROJECT/lib/features"
+ok "an app with it" "$SYNC" check
+rm -r "$PROJECT/lib/main.dart" "$PROJECT/lib/features"
+rm -r "$PROJECT/lib/src"
+refused "a package without its folder" "missing: lib/src/" "$SYNC" check
+git -C "$PROJECT" checkout --quiet .
+ok "check with every path in place" "$SYNC" check
+# Rules in a subfolder: the repository root's docs/ and README.md count.
+MONO="$TMP/mono"
+mkdir -p "$MONO/docs"
+git init --quiet "$MONO"
+cp -R "$PROJECT" "$MONO/app"
+rm -rf "$MONO/app/.git"
+mv "$MONO/app/docs/decisions" "$MONO/app/docs/upcoming-features" "$MONO/docs/"
+mv "$MONO/app/README.md" "$MONO/app/.gitignore" "$MONO/"
+ok "paths at the repository root count for rules in a subfolder" "$MONO/app/.ai/regulations/regulations.sh" check
+rm -r "$MONO/docs/decisions"
+refused "a path missing in both places" "missing: docs/decisions/" "$MONO/app/.ai/regulations/regulations.sh" check
+
 # --- Update ---
 ok "nothing to update" "$SYNC" update
 ok "no change without a new release" test -z "$(git -C "$PROJECT" status --porcelain)"
@@ -138,6 +171,9 @@ git -C "$SOURCE" tag demo-v1.10.0 HEAD
 # --- An empty project ---
 git init --quiet "$TMP/empty"
 ok "install without any rule file" "$SOURCE/scripts/install.sh" demo "$TMP/empty"
+refused "an empty project is told what it lacks" "missing: docs/decisions/" "$TMP/empty/.ai/regulations/regulations.sh" check
+mkdir -p "$TMP/empty/docs/decisions" "$TMP/empty/docs/upcoming-features" "$TMP/empty/lib/src"
+touch "$TMP/empty/README.md" "$TMP/empty/.gitignore"
 ok "every tool finds the rules at once" "$TMP/empty/.ai/regulations/regulations.sh" check
 
 # --- A release that reaches too far ---

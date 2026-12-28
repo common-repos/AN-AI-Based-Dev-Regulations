@@ -66,3 +66,11 @@ An update that would break something is reported, never worked around. Read
   document that `AGENTS.md` names, with the moment to read it.
 - When a rule is wrong, missing or in the way, say so in your report and propose the
   change. Do not work around it.
+
+## S9. Structure
+
+- Every project has `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`,
+  `docs/decisions/` and `docs/upcoming-features/`. Each platform's rules add its own.
+- The lists are in `.ai/regulations/structure/`, and `regulations.sh check` fails when a
+  path is missing. A path counts in the folder that holds the rules or at the root of its
+  repository. Add what is missing; never work around the check.
