@@ -75,3 +75,11 @@ Replacing one of these needs an approved ADR.
 S7 applies, with `flutter pub outdated`. A package is also blocked when
 it needs a newer Flutter, Android or iOS version, a `dependency_overrides` entry, or a
 change to a Drift schema.
+
+## F6. Structure
+
+- Every app and package has `pubspec.yaml`, `analysis_options.yaml`, `lib/`,
+  `test/architecture/` and `.fvmrc`, here or at the repository root.
+- An app, a folder with `lib/main.dart`, also has `lib/features/` and its
+  `pubspec.lock` in git. A package has `lib/src/` (F1).
+- `regulations.sh check` reads the list in `.ai/regulations/structure/flutter.txt` (S9).
