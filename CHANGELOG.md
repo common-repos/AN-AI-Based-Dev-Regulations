@@ -1,5 +1,16 @@
 # Changelog: Python
 
+## 2.1.0
+
+New rule S9 names the folders and files every project has. `regulations.sh check` now
+fails when one is missing, and prints which.
+
+- S9: `AGENTS.md`, `CLAUDE.md`, `README.md`, `.gitignore`, `docs/decisions/` and
+  `docs/upcoming-features/`, in the folder that holds the rules or at the root of the
+  repository.
+- What a project has to do: run `regulations.sh check` after the update and add what it
+  lists.
+
 ## 2.0.1
 
 No rule changes, and a project has nothing to do.
