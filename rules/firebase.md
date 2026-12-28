@@ -75,3 +75,11 @@ S7 applies. Commit `pyproject.toml` and `uv.lock` together, regenerate
 `requirements.txt`, and run `pip-audit`. A package is also blocked when it needs a newer
 Python than Cloud Functions supports, a uv `override-dependencies` entry, or a change to
 stored data.
+
+## FB7. Structure
+
+- The functions folder has `main.py`, `src/`, `tests/`, `pyproject.toml`, `uv.lock` and
+  `requirements.txt` (FB1, FB2).
+- `firebase.json`, `firebase/firestore.rules` and `firebase/firestore.indexes.json` are
+  here or at the repository root (FB4).
+- `regulations.sh check` reads the list in `.ai/regulations/structure/firebase.txt` (S9).
