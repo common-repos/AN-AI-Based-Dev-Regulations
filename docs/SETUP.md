@@ -27,6 +27,12 @@ scripts/install.sh flutter ../my-project
 If the rules live in a subfolder of the project, set `working-directory` in
 `.github/workflows/regulations.yml`.
 
+**Two platforms in one repository**, such as a Flutter app in `client/` and Firebase
+functions in `functions/`: install each platform in its own folder. GitHub runs workflows
+only from the repository's root, so move each folder's `regulations.yml` there under its
+own name, such as `regulations-client.yml`, with its own `name:` and `working-directory`.
+Each copy opens its own update pull request, from its own branch.
+
 ## When a new release appears
 
 The project's `Regulations` workflow looks once a day. To look at once, open the project's
