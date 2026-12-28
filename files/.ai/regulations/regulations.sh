@@ -2,7 +2,8 @@
 # Keeps this project's copy of the shared development rules.
 #
 #   regulations.sh check             the copied rules and files are complete and unedited,
-#                                    and every AI tool finds them. Works offline.
+#                                    every AI tool finds them, and the project has the
+#                                    folders and files its rules require. Works offline.
 #   regulations.sh update [version]  installs a release, by default the newest one.
 #   regulations.sh files             lists the copied files.
 #
@@ -17,6 +18,7 @@ set -euo pipefail
 
 DIR=".ai/regulations"
 LOCK="$DIR/lock"
+STRUCTURE="$DIR/structure"
 RULES="AGENTS.md"
 BLOCK_START="<!-- shared rules: start"
 BLOCK_END="<!-- shared rules: end -->"
@@ -71,8 +73,44 @@ changed_files() {
   done < <(managed_files)
 }
 
+trim() { # <text>
+  local text="$1"
+  text="${text#"${text%%[![:space:]]*}"}"
+  printf '%s' "${text%"${text##*[![:space:]]}"}"
+}
+
+# Prints a line for each path that the structure lists ask for and the project lacks. A
+# path counts here or at the root of the git repository around this folder.
+missing_structure() {
+  local root list line path condition
+  root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+  for list in "$STRUCTURE"/*.txt; do
+    [ -f "$list" ] || continue
+    while IFS= read -r line || [ -n "$line" ]; do
+      line="$(trim "${line%%#*}")"
+      [ -n "$line" ] || continue
+      path="$line"
+      case "$line" in
+        "if "*:*)
+          condition="$(trim "${line#if }")"
+          condition="${condition%%:*}"
+          path="$(trim "${line#*:}")"
+          [ -e "$condition" ] || continue
+          ;;
+        "unless "*:*)
+          condition="$(trim "${line#unless }")"
+          condition="${condition%%:*}"
+          path="$(trim "${line#*:}")"
+          [ ! -e "$condition" ] || continue
+          ;;
+      esac
+      [ -e "$path" ] || [ -e "$root/$path" ] || echo "missing: $path ($list)"
+    done <"$list"
+  done
+}
+
 cmd_check() {
-  local problems managed path
+  local problems managed path structure
   managed="$(managed_files)"
   problems="$(changed_files)"
 
@@ -98,6 +136,11 @@ too long: $RULES is over $MAX_BYTES bytes, and some tools would cut it off"
   if [ -n "$problems" ]; then
     echo "$problems" | sed '/^$/d' >&2
     die "the copied rules are not as released. Undo the edit, or change the rule in $(setting repo). Project rules belong in AGENTS.md."
+  fi
+  structure="$(missing_structure)"
+  if [ -n "$structure" ]; then
+    echo "$structure" >&2
+    die "the project lacks what its rules require (S9 and its platform's structure rule). Add it."
   fi
   echo "Regulations $(setting platform)-v$(setting version): complete and unedited."
 }
