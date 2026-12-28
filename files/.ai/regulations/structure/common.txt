@@ -1,0 +1,12 @@
+# Shared rule S9: what every project has. `regulations.sh check` reads this list.
+#
+# One path per line. A path ending in / is a folder. A path counts if it is in the
+# folder that holds the rules or at the root of the git repository around it.
+# `if <path>: <required>` asks for <required> only where <path> exists, and
+# `unless <path>: <required>` only where it doesn't.
+AGENTS.md
+CLAUDE.md
+README.md
+.gitignore
+docs/decisions/
+docs/upcoming-features/

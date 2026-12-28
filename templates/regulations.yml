@@ -21,7 +21,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: regulations-${{ github.event_name }}-${{ github.ref }}
+  # workflow_ref names this file, so two copies of it in one repository don't wait on
+  # each other.
+  group: regulations-${{ github.event_name }}-${{ github.workflow_ref }}
   cancel-in-progress: false
 
 defaults:
@@ -49,7 +51,6 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
-      BRANCH: regulations/update
     steps:
       - uses: actions/checkout@v7
         with:
@@ -61,6 +62,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # One update branch per folder that holds rules: regulations/update at the
+          # root, regulations/update-functions for functions/, and so on.
+          folder="$(git rev-parse --show-prefix)"
+          folder="${folder%/}"
+          BRANCH="regulations/update${folder:+-$(printf '%s' "$folder" | tr '/' '-')}"
 
           # Continue on an open update, so commits someone added to it stay.
           number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
