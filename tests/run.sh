@@ -49,6 +49,8 @@ mkdir -p "$SOURCE"
 cp -R "$ROOT/files" "$ROOT/rules" "$ROOT/scripts" "$ROOT/templates" "$SOURCE/"
 git -C "$SOURCE" init --quiet
 echo "demo rules" >"$SOURCE/rules/demo.md"
+# A platform branch has its own structure list; the demo platform has its own instead.
+find "$SOURCE/files/.ai/regulations/structure" -name '*.txt' ! -name common.txt -delete
 printf '# demo structure\nif lib/main.dart: lib/features/\nunless lib/main.dart: lib/src/ # a package\n' \
   >"$SOURCE/files/.ai/regulations/structure/demo.txt"
 echo "old" >"$SOURCE/files/scripts/ci/old.sh"
