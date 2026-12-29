@@ -1,0 +1,18 @@
+# Python rule P7: what every Python project has, besides S9's list. Same format as
+# common.txt. The backend/ part is for Django projects.
+pyproject.toml
+uv.lock
+if backend/manage.py: docker-compose.yml
+if backend/manage.py: backend/config/
+if backend/manage.py: backend/core/
+if backend/manage.py: backend/apps/
+if backend/manage.py: backend/tests/
+if backend/manage.py: backend/tests/test_architecture.py
+if frontend/: frontend/package.json
+if frontend/: frontend/src/
+each backend/apps/[a-z]*/: __init__.py
+each backend/apps/[a-z]*/: apps.py
+each backend/apps/[a-z]*/: models.py | models/
+each backend/apps/[a-z]*/: services.py | services/
+each backend/apps/[a-z]*/: selectors.py | selectors/
+each backend/apps/[a-z]*/: tests/
