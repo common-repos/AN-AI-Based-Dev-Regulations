@@ -1,8 +1,9 @@
 # Shared development rules: checks this project's copy, and asks to update it.
 #
 #   check   on each pull request: the copied files are complete and unedited.
-#   update  once a day: if the regulations repository has a newer release for this
-#           platform, opens one pull request with the new files and what changed.
+#   update  once a month, or at once with "Run workflow": if the regulations repository
+#           has a newer release for this platform, opens one pull request with the new
+#           files and what changed.
 #
 # The project must allow GitHub Actions to create pull requests (docs/SETUP.md in the
 # regulations repository). GitHub holds CI on a pull request opened here until someone
@@ -11,10 +12,8 @@ name: Regulations
 
 on:
   pull_request:
-  push:
-    branches: [main]
   schedule:
-    - cron: "17 4 * * *"
+    - cron: "17 4 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -34,7 +33,7 @@ defaults:
 jobs:
   check:
     name: regulations
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

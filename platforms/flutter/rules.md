@@ -82,4 +82,6 @@ change to a Drift schema.
   `test/architecture/` and `.fvmrc`, here or at the repository root.
 - An app, a folder with `lib/main.dart`, also has `lib/features/` and its
   `pubspec.lock` in git. A package has `lib/src/` (F1).
+- **Several apps in one repository** live in `apps/<app>/`, and code they share in
+  `packages/<package>/`. The rules are installed once, in the folder that holds `apps/`.
 - `regulations.sh check` reads the list in `.ai/regulations/structure/flutter.txt` (S9).

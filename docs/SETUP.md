@@ -27,6 +27,9 @@ scripts/install.sh flutter ../my-project
 If the rules live in a subfolder of the project, set `working-directory` in
 `.github/workflows/regulations.yml`.
 
+**Several Flutter apps in one repository:** put them in `apps/`, and install the rules once,
+in the folder that holds `apps/`.
+
 **Two platforms in one repository**, such as a Flutter app in `client/` and Firebase
 functions in `functions/`: install each platform in its own folder. GitHub runs workflows
 only from the repository's root, so move each folder's `regulations.yml` there under its
@@ -35,7 +38,8 @@ Each copy opens its own update pull request, from its own branch.
 
 ## When a new release appears
 
-The project's `Regulations` workflow looks once a day. To look at once, open the project's
+The project's `Regulations` workflow looks on the first of each month. To look at once,
+for example after a security fix, open the project's
 Actions tab, choose Regulations, and press **Run workflow**. If there is a newer release,
 it opens a pull request:
 
@@ -53,5 +57,8 @@ Closing the pull request declines that release. The next release asks again.
 | `edited` or `missing` | Undo it with `git checkout -- <file>`. For the shared rules, undo it between the markers in `AGENTS.md`. To change the rule itself, change it here. |
 | `unknown` | Move the file out of `.ai/regulations/`. Project rules belong in `AGENTS.md`. |
 | `too long` | Move a part of the project's own text into a document. |
+| `missing: <path> (…structure/…)` | Add the folder or file that the rules ask for. |
+| `overdue` | Fix the code that `.ai/deviations.txt` names, and remove its line. Only the human may give a new date. |
+| `unreadable` | Complete the line in `.ai/deviations.txt`, as the message shows. |
 | `not loaded` | Do what the message says, so that the tool finds the rules. |
 | Could not open the pull request | Allow it (step 1 above). |

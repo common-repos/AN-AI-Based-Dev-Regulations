@@ -50,7 +50,7 @@ mkdir -p "$DEMO/files/.ai/regulations/structure" "$DEMO/files/scripts/ci"
 cp -R "$ROOT/files" "$ROOT/rules" "$ROOT/scripts" "$ROOT/templates" "$SOURCE/"
 git -C "$SOURCE" init --quiet
 echo "demo rules" >"$DEMO/rules.md"
-printf '# demo structure\nif lib/main.dart: lib/features/\nunless lib/main.dart: lib/src/ # a package\n' \
+printf '# demo structure\nif lib/main.dart: lib/features/\nunless other/ | lib/main.dart: lib/src/ # a package\neach apps/*/: models.py | models/\n' \
   >"$DEMO/files/.ai/regulations/structure/demo.txt"
 echo "old" >"$DEMO/files/scripts/ci/old.sh"
 release 1.0.0
@@ -127,6 +127,37 @@ rm -r "$PROJECT/lib/src"
 refused "a package without its folder" "missing: lib/src/" "$SYNC" check
 git -C "$PROJECT" checkout --quiet .
 ok "check with every path in place" "$SYNC" check
+
+# --- Several apps in one project, and alternatives ---
+mkdir -p "$PROJECT/apps/one app" "$PROJECT/apps/two"
+echo "a file among the apps" >"$PROJECT/apps/README.md"
+touch "$PROJECT/apps/one app/models.py"
+refused "an app without the path every app needs" "missing: apps/two/models.py | models/" "$SYNC" check
+mkdir "$PROJECT/apps/two/models"
+ok "an alternative counts" "$SYNC" check
+rm -r "$PROJECT/apps" "$PROJECT/lib/src"
+mkdir "$PROJECT/other"
+ok "unless either path exists" "$SYNC" check
+rmdir "$PROJECT/other"
+git -C "$PROJECT" checkout --quiet .
+
+# --- Known deviations (S10) ---
+RECORD="$PROJECT/.ai/deviations.txt"
+printf '# fix by | rule | path | reason | approved in\n\n2999-12-31 | F1 | lib/a.dart | old code | PR 1\n' >"$RECORD"
+ok "a deviation with a fix date ahead" "$SYNC" check
+echo "2000-01-31 | F1 | lib/b.dart | old code | PR 1" >>"$RECORD"
+refused "a fix date that has passed" "overdue: lib/b.dart breaks F1" "$SYNC" check
+for line in "2999-12-31 | F1 | lib/b.dart | old code" "soon | F1 | lib/b.dart | old code | PR 1" "2999-12-31 | F1 | | old code | PR 1"; do
+  echo "$line" >"$RECORD"
+  refused "an incomplete line: $line" "unreadable: .ai/deviations.txt line 1" "$SYNC" check
+done
+mv "$PROJECT/README.md" "$TMP/README.md"
+echo "2999-12-31 | S9 | docs/ | not this path | PR 1" >"$RECORD"
+refused "a missing path that is not in the record" "missing: README.md" "$SYNC" check
+echo "2999-12-31 | S9 | README.md | not written yet | PR 1" >"$RECORD"
+ok "a missing path that is in the record" "$SYNC" check
+mv "$TMP/README.md" "$PROJECT/README.md"
+rm "$RECORD"
 # Rules in a subfolder: the repository root's docs/ and README.md count.
 MONO="$TMP/mono"
 mkdir -p "$MONO/docs"
