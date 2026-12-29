@@ -12,6 +12,7 @@ git config --global user.email test@example.com
 git config --global init.defaultBranch main
 
 SOURCE="$TMP/source"
+DEMO="$SOURCE/platforms/demo"
 PROJECT="$TMP/project"
 SYNC="$PROJECT/.ai/regulations/regulations.sh"
 export REGULATIONS_URL="file://$SOURCE"
@@ -31,13 +32,13 @@ refused() { # <what> <words in the message> <command...>
   passed=$((passed + 1))
 }
 release() { # <version>
-  echo "$1" >"$SOURCE/VERSION"
+  echo "$1" >"$DEMO/VERSION"
   printf '# Changelog\n\n## %s\n\n- notes of %s\n\n%s\n' "$1" "$1" \
-    "$(sed 1,2d "$SOURCE/CHANGELOG.md" 2>/dev/null)" >"$TMP/changelog"
-  mv "$TMP/changelog" "$SOURCE/CHANGELOG.md"
+    "$(sed 1,2d "$DEMO/CHANGELOG.md" 2>/dev/null)" >"$TMP/changelog"
+  mv "$TMP/changelog" "$DEMO/CHANGELOG.md"
   git -C "$SOURCE" add --all
   git -C "$SOURCE" commit --quiet --message "release $1"
-  git -C "$SOURCE" tag "demo-v$1"
+  "$SOURCE/scripts/tag-release.sh" demo "demo-v$1"
 }
 commit_project() {
   git -C "$PROJECT" add --all
@@ -45,15 +46,13 @@ commit_project() {
 }
 
 # --- A source with one release of the platform "demo" ---
-mkdir -p "$SOURCE"
+mkdir -p "$DEMO/files/.ai/regulations/structure" "$DEMO/files/scripts/ci"
 cp -R "$ROOT/files" "$ROOT/rules" "$ROOT/scripts" "$ROOT/templates" "$SOURCE/"
 git -C "$SOURCE" init --quiet
-echo "demo rules" >"$SOURCE/rules/demo.md"
-# A platform branch has its own structure list; the demo platform has its own instead.
-find "$SOURCE/files/.ai/regulations/structure" -name '*.txt' ! -name common.txt -delete
+echo "demo rules" >"$DEMO/rules.md"
 printf '# demo structure\nif lib/main.dart: lib/features/\nunless lib/main.dart: lib/src/ # a package\n' \
-  >"$SOURCE/files/.ai/regulations/structure/demo.txt"
-echo "old" >"$SOURCE/files/scripts/ci/old.sh"
+  >"$DEMO/files/.ai/regulations/structure/demo.txt"
+echo "old" >"$DEMO/files/scripts/ci/old.sh"
 release 1.0.0
 git -C "$SOURCE" tag other-v9.0.0
 
@@ -143,9 +142,9 @@ refused "a path missing in both places" "missing: docs/decisions/" "$MONO/app/.a
 # --- Update ---
 ok "nothing to update" "$SYNC" update
 ok "no change without a new release" test -z "$(git -C "$PROJECT" status --porcelain)"
-rm "$SOURCE/files/scripts/ci/old.sh"
-echo "new" >"$SOURCE/files/scripts/ci/new.sh"
-echo "newer demo rules" >"$SOURCE/rules/demo.md"
+rm "$DEMO/files/scripts/ci/old.sh"
+echo "new" >"$DEMO/files/scripts/ci/new.sh"
+echo "newer demo rules" >"$DEMO/rules.md"
 echo "# a newer script" >>"$SOURCE/files/.ai/regulations/regulations.sh"
 release 1.9.0
 release 1.10.0
@@ -168,7 +167,7 @@ ok "nothing changed" test -z "$(git -C "$PROJECT" status --porcelain)"
 ok "back to a named version" "$SYNC" update 1.9.0
 ok "the named version is there" grep -qx "version=1.9.0" "$PROJECT/.ai/regulations/lock"
 git -C "$PROJECT" checkout --quiet .
-git -C "$SOURCE" tag demo-v1.10.0 HEAD
+"$SOURCE/scripts/tag-release.sh" demo demo-v1.10.0
 
 # --- An empty project ---
 git init --quiet "$TMP/empty"
@@ -189,28 +188,47 @@ release 1.12.0
 refused "a release with a symbolic link" "symbolic link" "$SYNC" update
 rm "$SOURCE/files/link"
 
-# --- Version rule for platform branches ---
-ok "notes of one version" "$SOURCE/scripts/release-notes.sh" 1.9.0
-refused "a version without notes" "no notes" "$SOURCE/scripts/release-notes.sh" 7.0.0
-echo "changed" >>"$SOURCE/rules/demo.md"
-git -C "$SOURCE" commit --quiet --all --message "change"
-refused "changed files without a new version" "must go above" "$SOURCE/scripts/check-release.sh" demo HEAD~1
+# --- A changed platform needs a new version ---
+ok "notes of one version" "$SOURCE/scripts/release-notes.sh" demo 1.9.0
+refused "a version without notes" "no notes" "$SOURCE/scripts/release-notes.sh" demo 7.0.0
+git -C "$SOURCE" tag --delete demo-v1.11.0 demo-v1.12.0 >/dev/null
 release 1.13.0
-git -C "$SOURCE" tag --delete demo-v1.13.0 >/dev/null
-ok "changed files with a new version" "$SOURCE/scripts/check-release.sh" demo HEAD~2
+ok "nothing changed since the release" "$SOURCE/scripts/check-release.sh"
+echo "changed" >>"$DEMO/rules.md"
+refused "a changed platform rule without a new version" "must go above 1.13.0" "$SOURCE/scripts/check-release.sh"
+git -C "$SOURCE" checkout --quiet .
+echo "changed" >>"$SOURCE/rules/common.md"
+refused "a changed shared rule without a new version" "must go above 1.13.0" "$SOURCE/scripts/check-release.sh"
+echo 1.14.0 >"$DEMO/VERSION"
+refused "a new version without notes" "no notes for 1.14.0" "$SOURCE/scripts/check-release.sh"
+printf '# Changelog\n\n## 1.14.0\n\n- notes\n' >"$DEMO/CHANGELOG.md"
+ok "a changed shared rule with a new version" "$SOURCE/scripts/check-release.sh"
+echo "again" >"$DEMO/files/.ai/regulations/package-updates.md"
+refused "a platform file that replaces a shared one" "is a shared file already" "$SOURCE/scripts/build-release.sh" demo "$TMP/clash"
+rm "$DEMO/files/.ai/regulations/package-updates.md"
 
-# --- Which push becomes a release ---
+# --- Which merge becomes a release ---
 git init --quiet --bare "$TMP/origin"
 git -C "$SOURCE" remote add origin "$TMP/origin"
-ok "a new version is released" test "$("$SOURCE/scripts/release-tag.sh" demo 2>/dev/null)" = demo-v1.13.0
-ok "a work branch is not released" test -z "$("$SOURCE/scripts/release-tag.sh" feat/demo 2>/dev/null)"
-git -C "$SOURCE" tag demo-v1.13.0
-git -C "$SOURCE" push --quiet origin demo-v1.13.0
+ok "a new version is released" test "$("$SOURCE/scripts/release-tag.sh" demo 2>/dev/null)" = demo-v1.14.0
+git -C "$SOURCE" add --all
+git -C "$SOURCE" commit --quiet --message "release 1.14.0"
+"$SOURCE/scripts/tag-release.sh" demo demo-v1.14.0
+ok "tagging leaves the working tree alone" test -z "$(git -C "$SOURCE" status --porcelain)"
+ok "a release holds only what a project receives" \
+  test "$(git -C "$SOURCE" ls-tree --name-only demo-v1.14.0 | tr '\n' ' ')" = "CHANGELOG.md VERSION files rules "
+git -C "$SOURCE" push --quiet origin demo-v1.14.0
 ok "a version is released once" test -z "$("$SOURCE/scripts/release-tag.sh" demo 2>/dev/null)"
 
+# --- The platforms in this repository ---
+for folder in "$ROOT"/platforms/*/; do
+  platform="$(basename "$folder")"
+  ok "$platform can be put together" "$ROOT/scripts/build-release.sh" "$platform" "$TMP/built/$platform"
+done
+
 # --- The real rules stay short: every tool loads them in every session ---
-for rules in "$ROOT"/rules/*.md; do
-  ok "$(basename "$rules") is at most 5000 bytes" test "$(wc -c <"$rules")" -le 5000
+for rules in "$ROOT"/rules/*.md "$ROOT"/platforms/*/rules.md; do
+  ok "${rules#"$ROOT"/} is at most 5000 bytes" test "$(wc -c <"$rules")" -le 5000
 done
 
 echo "$passed checks passed."

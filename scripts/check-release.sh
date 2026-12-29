@@ -1,28 +1,41 @@
 #!/usr/bin/env bash
-# On a pull request into a platform branch: a change to files/ or rules/ needs a new version with
-# notes, because projects see a change only through a release.
+# A change to what a project receives needs a new version with notes, because projects see
+# a change only through a release. A shared rule reaches every platform, so it needs a new
+# version in each. Compares every platform with its newest release tag.
 #
-# Usage: scripts/check-release.sh <platform> <base commit>
+# Usage: scripts/check-release.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-platform="$1"
-base="$2"
-version="$(cat VERSION)"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+problems=0
+problem() {
+  echo "$1" >&2
+  problems=1
+}
 
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION must look like 1.2.3, not '$version'" >&2; exit 1; }
-[ -f "rules/$platform.md" ] || { echo "rules/$platform.md is missing" >&2; exit 1; }
-scripts/release-notes.sh "$version" >/dev/null
+for folder in platforms/*/; do
+  platform="$(basename "$folder")"
+  version="$(cat "platforms/$platform/VERSION")"
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { problem "$platform: VERSION must look like 1.2.3, not '$version'"; continue; }
+  scripts/release-notes.sh "$platform" "$version" >/dev/null || { problems=1; continue; }
 
-if git diff --quiet "$base" HEAD -- files rules; then
-  echo "files/ and rules/ are unchanged: no new release needed."
-  exit 0
-fi
-newest="$(git tag --list "$platform-v*" --sort=-version:refname | sed -n 1p)"
-newest="${newest#"$platform-v"}"
-[ -n "$newest" ] || { echo "First release: $platform-v$version"; exit 0; }
-if [ "$version" = "$newest" ] || [ "$(printf '%s\n' "$newest" "$version" | sort -V | tail -n 1)" != "$version" ]; then
-  echo "files/ or rules/ changed, so VERSION must go above $newest" >&2
-  exit 1
-fi
-echo "Next release: $platform-v$version"
+  newest="$(git tag --list "$platform-v*" --sort=-version:refname | sed -n 1p)"
+  [ -n "$newest" ] || { echo "First release: $platform-v$version"; continue; }
+  mkdir -p "$TMP/$platform/old"
+  scripts/build-release.sh "$platform" "$TMP/$platform/new"
+  git archive "$newest" rules files | tar -x -C "$TMP/$platform/old"
+  if diff -r "$TMP/$platform/old/rules" "$TMP/$platform/new/rules" >/dev/null &&
+    diff -r "$TMP/$platform/old/files" "$TMP/$platform/new/files" >/dev/null; then
+    echo "$platform: same as $newest, no new release needed."
+    continue
+  fi
+  newest="${newest#"$platform-v"}"
+  if [ "$version" = "$newest" ] || [ "$(printf '%s\n' "$newest" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+    problem "$platform: what a project receives changed, so platforms/$platform/VERSION must go above $newest"
+    continue
+  fi
+  echo "Next release: $platform-v$version"
+done
+exit "$problems"

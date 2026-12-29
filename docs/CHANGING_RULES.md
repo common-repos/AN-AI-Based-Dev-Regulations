@@ -16,11 +16,13 @@ details. Then choose the first of these that solves it:
 Once a month, with the package updates, go through the open issues and release what was
 decided. After a release, look in the next pull requests whether the mistake is gone.
 
-## A rule of one platform
+## Change a rule
 
-1. Branch from the platform branch, such as `flutter`, and change `rules/<platform>.md` or a file under
-   `files/`.
-2. Raise `VERSION` and describe the change in `CHANGELOG.md`, newest first:
+1. On a branch from `main`, change the rule or file:
+   - for every platform: `rules/common.md` or `files/`;
+   - for one platform: `platforms/<platform>/rules.md` or `platforms/<platform>/files/`.
+2. Raise `VERSION` and add a section to `CHANGELOG.md`, newest first, in the folder of each
+   platform that the change reaches. A shared change reaches **all** of them:
 
    ```
    ## 1.1.0
@@ -28,10 +30,9 @@ decided. After a release, look in the next pull requests whether the mistake is 
    - What changed, and what a project has to do.
    ```
 
-3. Open a pull request into the platform branch. CI fails if `rules/` or `files/` changed without a
-   new version.
-4. After the merge, the release appears by itself, for example `flutter-v1.1.0`. Projects
-   ask for it within a day.
+3. Open one pull request into `main`. CI fails if a platform's rules or files changed
+   without a new version.
+4. After the merge, the releases appear by themselves, for example `flutter-v1.1.0`.
 
 | Change | Version |
 | --- | --- |
@@ -39,23 +40,13 @@ decided. After a release, look in the next pull requests whether the mistake is 
 | A new or changed rule that existing code already meets | minor, 1.1.0 |
 | A rule that makes projects change code | major, 2.0.0 |
 
-## A shared rule
-
-1. Change it on `main`, through a pull request.
-2. Then bring it to **every** platform branch: branch from the platform branch, merge
-   `main` into it, raise `VERSION`, describe the change, and open a pull request.
-
-Never change a shared file on a platform branch: the next merge from `main` would conflict.
-
 ## A new platform
 
-1. Create the branch from `main`, for example `web`.
-2. On a work branch, add `rules/web.md`, the platform's checks under
-   `files/`, `VERSION` with `1.0.0`, and `CHANGELOG.md`.
-3. Open a pull request into the new branch. The file name, the branch name and the
-   release name must match.
+On a work branch, add a folder, for example `platforms/web/`, with `rules.md`, the
+platform's checks under `files/`, `VERSION` with `1.0.0`, and `CHANGELOG.md`. The folder's
+name becomes the release's name.
 
-## What must not go into `rules/` or `files/`
+## What must not go into rules or files
 
 - **Workflow files.** A project's own token can't update them, so the update would fail.
   Projects keep small workflow files that call the copied scripts.

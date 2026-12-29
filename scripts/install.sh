@@ -3,7 +3,7 @@
 # repository, then commit the result in the project.
 #
 # Usage: scripts/install.sh <platform> <project folder>
-#        platform: the name of a platform branch, such as flutter or python
+#        platform: a folder in platforms/, such as flutter or python
 set -euo pipefail
 
 [ $# -eq 2 ] || { sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 1; }
