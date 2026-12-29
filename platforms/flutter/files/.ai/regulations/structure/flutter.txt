@@ -1,10 +1,19 @@
 # Flutter rule F6: what every Flutter app and package has, besides S9's list.
 # Same format as common.txt. An app is a folder with lib/main.dart; a package has none.
-pubspec.yaml
-analysis_options.yaml
-lib/
-test/architecture/
+# A folder with apps/ holds several apps, and maybe packages/ that they share.
 .fvmrc
+test/architecture/
+unless apps/: pubspec.yaml
+unless apps/: analysis_options.yaml
+unless apps/: lib/
 if lib/main.dart: lib/features/
 if lib/main.dart: pubspec.lock
-unless lib/main.dart: lib/src/
+unless apps/ | lib/main.dart: lib/src/
+each apps/*/: pubspec.yaml
+each apps/*/: analysis_options.yaml
+each apps/*/: lib/main.dart
+each apps/*/: lib/features/
+each apps/*/: test/
+each packages/*/: pubspec.yaml
+each packages/*/: lib/src/
+each packages/*/: test/

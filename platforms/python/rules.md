@@ -80,3 +80,11 @@ S7 applies. Commit `pyproject.toml` and `uv.lock` together, and run
 breaks a client, needs a uv `override-dependencies` entry, needs a newer Python,
 PostgreSQL, Redis or Node version, or needs a migration that changes or deletes stored
 data.
+
+## P7. Structure
+
+- Every project has `pyproject.toml` and `uv.lock`. A Django project also has
+  `docker-compose.yml` and `backend/{config,core,apps,tests}/`.
+- Every feature app has `__init__.py`, `apps.py`, `models`, `services`, `selectors` and
+  `tests/`. A layer that grows too large becomes a folder of the same name.
+- `regulations.sh check` reads the list in `.ai/regulations/structure/python.txt` (S9).

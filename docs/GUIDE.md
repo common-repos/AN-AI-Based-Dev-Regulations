@@ -15,7 +15,8 @@ GitHub.
 | Keep the rules good over time | [8](#8-once-a-month) |
 
 **How it works, in one line:** you change a rule here, merging it makes a release, and each
-project opens a pull request with that release within a day.
+project opens a pull request with that release on the first of the month. To get it at once,
+open the project's **Actions > Regulations** and press **Run workflow**.
 
 ## 1. An update pull request arrived
 
@@ -69,8 +70,8 @@ write down what went wrong. Decide later.
 
 | Where | Usual reason | What to do |
 | --- | --- | --- |
-| A project's `regulations` check | Someone edited a copied rule there | See "When the check fails" in [`SETUP.md`](SETUP.md) |
-| A project's daily `update` run | GitHub Actions may not open pull requests | Turn it on: [`SETUP.md`](SETUP.md), step 1 |
+| A project's `regulations` check | A copied rule was edited, a folder is missing, or a known deviation is past its fix date | See "When the check fails" in [`SETUP.md`](SETUP.md) |
+| A project's monthly `update` run | GitHub Actions may not open pull requests | Turn it on: [`SETUP.md`](SETUP.md), step 1 |
 | A pull request here | `VERSION` or `CHANGELOG.md` was not raised, or a rule file is over 5,000 bytes | Raise it, or shorten a rule |
 
 You can also give the red check's link to an AI tool and ask it to explain and fix it.
@@ -82,7 +83,7 @@ You can also give the red check's link to an AI tool and ask it to explain and f
   **higher** version. Never delete or reuse a release.
 - **To put one project back right now:** run
   `.ai/regulations/regulations.sh update 2.0.0` there, with the version you want, and open a
-  pull request. The next daily check proposes the newest release again.
+  pull request. The next monthly check proposes the newest release again.
 
 ## 6. Add a project
 

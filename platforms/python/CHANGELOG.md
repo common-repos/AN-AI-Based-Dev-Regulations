@@ -1,5 +1,17 @@
 # Changelog: Python
 
+## 2.2.0
+
+- P7, new: the folders and files of a Python project, and of every Django feature app.
+- S10, new: no exceptions. Code that already breaks a rule is listed in
+  `.ai/deviations.txt` with a fix date, and `regulations.sh check` fails once the date has
+  passed. A project without such code needs no file.
+- The workflow template now looks for updates once a month and no longer repeats the check
+  on `main` after a merge. A project's own workflow file is not changed by an update. To
+  follow, copy both changes from `templates/regulations.yml`.
+- What a project has to do: run `regulations.sh check` after the update and add what it
+  lists.
+
 ## 2.1.0
 
 New rule S9 names the folders and files every project has. `regulations.sh check` now

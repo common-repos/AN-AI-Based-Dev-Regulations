@@ -1,5 +1,19 @@
 # Changelog: Flutter
 
+## 2.2.0
+
+- F6: a repository with several apps keeps them in `apps/` and shared code in `packages/`.
+  The rules are installed once, in the folder that holds `apps/`, and the check looks into
+  every app and package. Projects with one app: nothing changes.
+- S10, new: no exceptions. Code that already breaks a rule is listed in
+  `.ai/deviations.txt` with a fix date, and `regulations.sh check` fails once the date has
+  passed. A project without such code needs no file.
+- The workflow template now looks for updates once a month and no longer repeats the check
+  on `main` after a merge. A project's own workflow file is not changed by an update. To
+  follow, copy both changes from `templates/regulations.yml`.
+- What a project has to do: run `regulations.sh check` after the update and add what it
+  lists.
+
 ## 2.1.0
 
 New rules S9 and F6 name the folders and files a project has. `regulations.sh check` now

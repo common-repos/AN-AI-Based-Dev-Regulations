@@ -3,7 +3,9 @@
 #
 #   regulations.sh check             the copied rules and files are complete and unedited,
 #                                    every AI tool finds them, and the project has the
-#                                    folders and files its rules require. Works offline.
+#                                    folders and files its rules require. A known
+#                                    deviation needs a fix date that has not passed.
+#                                    Works offline.
 #   regulations.sh update [version]  installs a release, by default the newest one.
 #   regulations.sh files             lists the copied files.
 #
@@ -19,6 +21,7 @@ set -euo pipefail
 DIR=".ai/regulations"
 LOCK="$DIR/lock"
 STRUCTURE="$DIR/structure"
+DEVIATIONS=".ai/deviations.txt"
 RULES="AGENTS.md"
 BLOCK_START="<!-- shared rules: start"
 BLOCK_END="<!-- shared rules: end -->"
@@ -79,33 +82,77 @@ trim() { # <text>
   printf '%s' "${text%"${text##*[![:space:]]}"}"
 }
 
+exists_any() { # <path, or several separated by |> [folder]
+  local rest="$1|" path
+  while [ -n "$rest" ]; do
+    path="$(trim "${rest%%|*}")"
+    rest="${rest#*|}"
+    [ ! -e "${2:-.}/$path" ] || return 0
+  done
+  return 1
+}
+
 # Prints a line for each path that the structure lists ask for and the project lacks. A
 # path counts here or at the root of the git repository around this folder.
 missing_structure() {
-  local root list line path condition
+  local root list line path condition folder
   root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
   for list in "$STRUCTURE"/*.txt; do
     [ -f "$list" ] || continue
     while IFS= read -r line || [ -n "$line" ]; do
       line="$(trim "${line%%#*}")"
       [ -n "$line" ] || continue
-      path="$line"
+      path="$(trim "${line#*:}")"
+      condition="${line#* }"
+      condition="$(trim "${condition%%:*}")"
       case "$line" in
-        "if "*:*)
-          condition="$(trim "${line#if }")"
-          condition="${condition%%:*}"
-          path="$(trim "${line#*:}")"
-          [ -e "$condition" ] || continue
+        "if "*:*) exists_any "$condition" || continue ;;
+        "unless "*:*) ! exists_any "$condition" || continue ;;
+        "each "*:*)
+          # Unquoted, so that the pattern becomes the folders it matches.
+          for folder in $condition; do
+            [ -d "$folder" ] || continue
+            exists_any "$path" "$folder" || echo "missing: ${folder%/}/$path ($list)"
+          done
+          continue
           ;;
-        "unless "*:*)
-          condition="$(trim "${line#unless }")"
-          condition="${condition%%:*}"
-          path="$(trim "${line#*:}")"
-          [ ! -e "$condition" ] || continue
-          ;;
+        *) path="$line" ;;
       esac
-      [ -e "$path" ] || [ -e "$root/$path" ] || echo "missing: $path ($list)"
+      exists_any "$path" || exists_any "$path" "$root" || echo "missing: $path ($list)"
     done <"$list"
+  done
+}
+
+# Checks the record of known deviations (S10): every line complete, no fix date passed.
+deviation_problems() {
+  local line fix rule path why approved today number=0
+  [ -f "$DEVIATIONS" ] || return 0
+  today="$(date +%Y-%m-%d)"
+  while IFS= read -r line || [ -n "$line" ]; do
+    number=$((number + 1))
+    line="$(trim "$line")"
+    case "$line" in "" | "#"*) continue ;; esac
+    IFS='|' read -r fix rule path why approved <<<"$line"
+    fix="$(trim "$fix")"
+    if ! [[ "$fix" =~ ^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$ ]] || [ -z "$(trim "$rule")" ] ||
+      [ -z "$(trim "$path")" ] || [ -z "$(trim "$why")" ] || [ -z "$(trim "$approved")" ]; then
+      echo "unreadable: $DEVIATIONS line $number needs: YYYY-MM-DD | rule | path | reason | approved in"
+    elif [[ "$fix" < "$today" ]]; then
+      echo "overdue: $(trim "$path") breaks $(trim "$rule") and had to be fixed by $fix ($DEVIATIONS line $number)"
+    fi
+  done <"$DEVIATIONS"
+}
+
+# Leaves out the missing paths that the record lists.
+without_recorded() {
+  local line path
+  while IFS= read -r line; do
+    path="${line#missing: }"
+    path="${path% (*}"
+    [ -f "$DEVIATIONS" ] && awk -F '|' -v path="$path" '
+      /^[[:space:]]*#/ { next }
+      { gsub(/^[[:space:]]+|[[:space:]]+$/, "", $3); if ($3 == path) found = 1 }
+      END { exit !found }' "$DEVIATIONS" || echo "$line"
   done
 }
 
@@ -137,7 +184,12 @@ too long: $RULES is over $MAX_BYTES bytes, and some tools would cut it off"
     echo "$problems" | sed '/^$/d' >&2
     die "the copied rules are not as released. Undo the edit, or change the rule in $(setting repo). Project rules belong in AGENTS.md."
   fi
-  structure="$(missing_structure)"
+  structure="$(deviation_problems)"
+  if [ -n "$structure" ]; then
+    echo "$structure" >&2
+    die "the record of known deviations is not in order (S10). Fix the code, or ask the human for a new date."
+  fi
+  structure="$(missing_structure | without_recorded)"
   if [ -n "$structure" ]; then
     echo "$structure" >&2
     die "the project lacks what its rules require (S9 and its platform's structure rule). Add it."

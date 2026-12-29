@@ -74,3 +74,12 @@ An update that would break something is reported, never worked around. Read
 - The lists are in `.ai/regulations/structure/`, and `regulations.sh check` fails when a
   path is missing. A path counts in the folder that holds the rules or at the root of its
   repository. Add what is missing; never work around the check.
+
+## S10. No exceptions
+
+- Nobody, human or AI, skips or avoids these rules. A rule that is wrong gets changed for
+  every project (S8).
+- Code that already breaks a rule is listed in `.ai/deviations.txt` until it is fixed, with
+  a fix date the human approved. Never add a line for new code.
+  Format: `YYYY-MM-DD | rule | path | reason | approved in`.
+- `regulations.sh check` fails when a line is incomplete or its date has passed.
