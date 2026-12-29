@@ -1,0 +1,11 @@
+# Firebase rule FB7: what every Firebase backend has, besides S9's list. Same format as
+# common.txt. The rules are installed in the folder that holds the functions.
+main.py
+src/
+tests/
+pyproject.toml
+uv.lock
+requirements.txt
+firebase.json
+firebase/firestore.rules
+firebase/firestore.indexes.json

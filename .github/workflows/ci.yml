@@ -23,12 +23,8 @@ jobs:
         run: git ls-files '*.sh' | xargs shellcheck
       - name: Install, update and tamper tests
         run: tests/run.sh
-      - name: A platform change comes with a new version
-        if: github.event_name == 'pull_request' && github.base_ref != 'main'
-        env:
-          PLATFORM: ${{ github.base_ref }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: scripts/check-release.sh "$PLATFORM" "$BASE"
+      - name: A changed rule or file comes with a new version
+        run: scripts/check-release.sh
       - name: Secret scan (gitleaks, git history)
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" |

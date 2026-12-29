@@ -33,37 +33,37 @@ Don't want this release? Close the pull request. The next release asks again.
 **The easy way: ask an AI tool.** Open this repository in it and say what you want, for example:
 
 > Change rule S3: a pull request also needs a screenshot when the screen changes. Follow
-> docs/CHANGING_RULES.md and open the pull requests.
+> docs/CHANGING_RULES.md and open the pull request.
 
-It opens the pull requests; you read and merge them. A rule for one platform (F or P) needs
-one. A shared rule (S) needs one for `main` first, then one for **every** platform branch.
+It opens one pull request; you read and merge it.
 
-**By hand, on GitHub, for a rule of one platform:**
+**By hand, on GitHub:**
 
-1. Choose the branch, `flutter` or `python`, at the top left of the file list.
-2. Open the file in `rules/`, press the pencil, and change the rule.
-3. Press **Commit changes**, choose **Create a new branch**, and open the pull request. Its
-   base must be the platform branch, not `main`.
-4. On that new branch, raise the number in `VERSION`, and add a section for it at the top of
-   `CHANGELOG.md`. The check stays red until both are there.
-5. Merge when it is green. The release appears by itself under **Releases**.
+1. Open the file from the table in [3](#3-which-file-holds-what), press the pencil, and
+   change the rule.
+2. Press **Commit changes**, choose **Create a new branch**, and open the pull request.
+3. On that new branch, open the platform's folder in `platforms/`. Raise the number in
+   `VERSION`, and add a section for it at the top of `CHANGELOG.md`. For a shared rule, do
+   this in every platform's folder. The check stays red until it is done.
+4. Merge when it is green. The release appears by itself under **Releases**.
 
-A shared rule needs git on a computer. The steps, and how to choose the version number, are in
-[`CHANGING_RULES.md`](CHANGING_RULES.md).
+How to choose the version number is in [`CHANGING_RULES.md`](CHANGING_RULES.md).
 
 **Not sure yet what the rule should be?** Open **Issues > New issue > Improve a rule** and
 write down what went wrong. Decide later.
 
 ## 3. Which file holds what
 
-| To change… | File | Branch |
-| --- | --- | --- |
-| A rule for every project (S1 to S8) | `rules/common.md` | `main`, then every platform |
-| A Flutter rule (F) | `rules/flutter.md` | `flutter` |
-| A Python rule (P) | `rules/python.md` | `python` |
-| The steps for updating packages | `files/.ai/regulations/package-updates.md` | `main`, then every platform |
-| What the Claude review looks for | `files/.ai/regulations/review-prompt.md` | `main`, then every platform |
-| A rule for one project only | That project's own `AGENTS.md`, below the marked block | Not in this repository |
+| To change… | File |
+| --- | --- |
+| A rule for every project (S) | `rules/common.md` |
+| A Flutter rule (F) | `platforms/flutter/rules.md` |
+| A Python rule (P) | `platforms/python/rules.md` |
+| A Firebase rule (FB) | `platforms/firebase/rules.md` |
+| The folders and files a project must have | `structure/` in `files/.ai/regulations/`, shared or in the platform's folder |
+| The steps for updating packages | `files/.ai/regulations/package-updates.md` |
+| What the Claude review looks for | `files/.ai/regulations/review-prompt.md` |
+| A rule for one project only | That project's own `AGENTS.md`, below the marked block. Not in this repository |
 
 ## 4. A check is red
 

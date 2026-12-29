@@ -8,15 +8,18 @@ nothing private belongs in it: no client names, no project details, no secrets.
 **Want to change something, or got a pull request or a red check? Start with the
 [guide](docs/GUIDE.md).**
 
-## Branches
+## Platforms
 
-| Branch | Holds |
+Everything is on `main`. A platform is a folder, and each has its own version:
+
+| Part | Holds |
 | --- | --- |
-| `main` | The rules every platform shares, and the tools in this repository |
-| `flutter`, `python`, `firebase` | Everything in `main`, plus that platform's rules and checks |
+| `rules/`, `files/` | What every platform shares |
+| `platforms/flutter/`, `platforms/python/`, `platforms/firebase/` | What one platform adds, its version and its changelog |
 
-Projects take their files from a platform branch, never from `main`. A new platform is a
-new branch from `main`.
+A merge that raises a platform's version makes a release, such as `flutter-v2.1.0`: the
+shared part and the platform's part put together. Projects take their files from a release,
+never from `main`.
 
 ## AI tools
 
@@ -42,11 +45,11 @@ The rules live in `AGENTS.md`, because nearly every tool reads that file by itse
 
 | Path | What it is |
 | --- | --- |
-| `rules/` | The rules. They become one marked block in the project's `AGENTS.md`. |
+| `rules/` | The shared rules. With the platform's rules they become one marked block in the project's `AGENTS.md`. |
 | `files/` | Scripts, checks and longer guides that a project receives, at the same paths |
 | `scripts/install.sh` | Puts the rules into a project for the first time |
 | `templates/` | Small files a project gets once and may edit: the workflow and a Gemini CLI setting |
-| `VERSION`, `CHANGELOG.md` | On platform branches only: the current version and what changed |
+| `platforms/<name>/` | The same for one platform: `rules.md`, `files/`, `VERSION` and `CHANGELOG.md` |
 
 - **Add a project, or update one:** [`docs/SETUP.md`](docs/SETUP.md)
 - **Improve a rule, or add a platform:** [`docs/CHANGING_RULES.md`](docs/CHANGING_RULES.md)

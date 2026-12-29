@@ -1,16 +1,16 @@
-# A merge into a platform branch that raises VERSION becomes the release
-# `<branch>-v<version>`. Each project's daily check looks for these tags.
+# A merge into `main` that raises a platform's VERSION becomes the release
+# `<platform>-v<version>`. Each project's update check looks for these tags.
 name: Release
 
 on:
   push:
-    branches-ignore: [main, "claude/**", "dependabot/**"]
+    branches: [main]
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -20,13 +20,19 @@ jobs:
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
-      PLATFORM: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v7
-      - name: Create the release if this version is new
+      - name: Create a release for each platform with a new version
         run: |
-          tag="$(scripts/release-tag.sh "$PLATFORM")"
-          [ -n "$tag" ] || exit 0
-          version="$(cat VERSION)"
-          scripts/release-notes.sh "$version" > "$RUNNER_TEMP/notes.md"
-          gh release create "$tag" --target "$GITHUB_SHA" --title "$PLATFORM $version" --notes-file "$RUNNER_TEMP/notes.md"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for folder in platforms/*/; do
+            platform="$(basename "$folder")"
+            tag="$(scripts/release-tag.sh "$platform")"
+            [ -n "$tag" ] || continue
+            version="$(cat "platforms/$platform/VERSION")"
+            scripts/release-notes.sh "$platform" "$version" > "$RUNNER_TEMP/notes.md"
+            scripts/tag-release.sh "$platform" "$tag"
+            git push origin "refs/tags/$tag"
+            gh release create "$tag" --verify-tag --title "$platform $version" --notes-file "$RUNNER_TEMP/notes.md"
+          done
